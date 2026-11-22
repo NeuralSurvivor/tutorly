@@ -1,28 +1,25 @@
-import json
-
 from openai import OpenAI
-from platformdirs import user_cache_path, user_config_path, user_data_path
 
-from tutorly import APP
 from tutorly.db import get_conn
-
-_cache_path = user_cache_path(APP)
-_config_path = user_config_path(APP)
-_data_path = user_data_path(APP)
-
-_config_file = _config_path / "config.json"
-
-if _config_file.exists():
-    with open(_config_file) as f:
-        _config = json.load(f)
-else:
-    _config = {}
+from tutorly.session_manager import SessionManager
 
 
 class chatbot:
-    def __init__(self, session_name:str):
-        self.client = OpenAI(**_config.get("chatbot", {}))
+    def __init__(self, session_name: str, config: dict):
+        self.client = OpenAI()
         self.conn = get_conn()
-        
+        self.session_manager = SessionManager()
+        self.session_manager.set_session(session_name)
+        self.config = config
+
     def run(self):
-        pass
+        messages = self.session_manager.get_history()
+        while True:
+            prompt = input("> ")
+            if prompt.strip() == "/q":
+                print("Bye Bye!!!")
+                break
+            reply = self.client.chat.completions.create(messages=messages)
+            msg = reply.choices[0].message
+            messages.append(msg)
+            self.session_manager.add_message(msg)

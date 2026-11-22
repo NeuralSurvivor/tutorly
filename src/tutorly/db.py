@@ -1,10 +1,8 @@
 import duckdb
-from platformdirs import user_cache_path, user_config_path, user_data_path
+from platformdirs import user_data_path
 
 from tutorly import APP
 
-_cache_path = user_cache_path(APP)
-_config_path = user_config_path(APP)
 _data_path = user_data_path(APP)
 
 
