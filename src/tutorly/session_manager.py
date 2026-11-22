@@ -33,10 +33,10 @@ class SessionManager:
                 "INSERT INTO sessions (session_name) VALUES (?)", [session_name]
             )
             os.makedirs(_data_path / f"sessions/{self.session_name}", exist_ok=True)
-            data = {
-                "messages":[]
-            }
-            with open(_data_path / f"sessions/{self.session_name}/session.json", "w") as f:
+            data = {"messages": []}
+            with open(
+                _data_path / f"sessions/{self.session_name}/session.json", "w"
+            ) as f:
                 json.dump(data, f)
         except duckdb.ConstraintException:
             return "session name already exists"
