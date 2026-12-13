@@ -1,12 +1,13 @@
 import duckdb
 from platformdirs import user_data_path
 
-from tutorly import APP
+from tutorly.constants import APP
 
 _data_path = user_data_path(APP)
 
 
 def get_conn():
+    _data_path.mkdir(parents=True, exist_ok=True)
     return duckdb.connect(_data_path / "db.duck")
 
 
