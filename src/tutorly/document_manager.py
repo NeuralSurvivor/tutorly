@@ -86,10 +86,6 @@ class DocumentManager:
     def _embed(self, texts: list[str]):
         resp = self.client.embeddings.create(input=texts, model=self.embedding_model)
         data = sorted(resp.data, key=lambda d: d.index)
-        if len(data) != len(texts):
-            raise RuntimeError(
-                f"Embedding API returned {len(data)} vectors for {len(texts)} inputs"
-            )
         return [d.embedding for d in data]
 
     def _embed_missing(self):
@@ -131,9 +127,8 @@ class DocumentManager:
         )
 
     def list_documents(self):
-        """Returns (name, chunk_count) for each stored document."""
         return self.conn.execute(
-            "SELECT source, count(*) FROM chunks GROUP BY source ORDER BY source"
+            "SELECT DISTINCT source FROM chunks ORDER BY source;"
         ).fetchall()
 
     def add_document(self, path: Path, name: str, replace: bool = False):
@@ -141,7 +136,7 @@ class DocumentManager:
 
         if self.has_document(name):
             if not replace:
-                raise ValueError(f"A document named '{name}' already exists")
+                return f"A document named '{name}' already exists"
             self.remove_document(name)
 
         doc = self.doc_cvtr.convert(Path(path)).document
@@ -159,7 +154,7 @@ class DocumentManager:
                 )
             )
         if not rows:
-            return 0
+            return "No Chunks created from this document"
 
         with self._tx():
             self.conn.executemany(
@@ -171,13 +166,14 @@ class DocumentManager:
             )
 
         self._embed_missing()
-        return len(rows)
+        return "Document Added Successfully"
 
     def rename_document(self, old: str, new: str):
         old, new = self._norm(old), self._norm(new)
         if self.has_document(new):
             raise ValueError(f"A document named '{new}' already exists")
         self.conn.execute("UPDATE chunks SET source = ? WHERE source = ?", [new, old])
+        return "Document renamed successfully"
 
     def remove_document(self, name: str):
         name = self._norm(name)
@@ -189,10 +185,10 @@ class DocumentManager:
                 """,
                 [name],
             )
-            removed = self.conn.execute(
+            self.conn.execute(
                 "DELETE FROM chunks WHERE source = ? RETURNING id", [name]
             ).fetchall()
-        return len(removed)
+        return "Document removed successfully"
 
     def search(self, query: str, top_k: int = 5, documents: list[str] | None = None):
         q_emb = self._embed([query])[0]
