@@ -12,6 +12,24 @@ Add your notes, textbooks or slides, start a chat session, and ask questions. Tu
 - **Works with any OpenAI-compatible API.** Use OpenAI, or point it at a local or third-party server.
 - **Everything stays local.** Documents, embeddings and chat history are stored on your machine in a [DuckDB](https://duckdb.org/) database and JSON files.
 
+## Documentation
+
+Full guides live in the [`docs/`](docs/README.md) folder.
+
+| Guide | What's in it |
+| --- | --- |
+| [Getting started](docs/getting-started.md) | Install, configure, and your first tutoring chat |
+| [Configuration](docs/configuration.md) | Environment variables and how to set them |
+| [Model providers](docs/model-providers.md) | OpenAI, Ollama and other OpenAI-compatible servers |
+| [CLI reference](docs/cli-reference.md) | Every command, option and in-chat `/` command |
+| [Documents](docs/documents.md) | Adding material, supported formats, how search works |
+| [Sessions](docs/sessions.md) | Sessions, history and attached documents |
+| [Customizing the tutor](docs/customizing-the-tutor.md) | Change the tutoring prompt and behavior |
+| [Data and privacy](docs/data-and-privacy.md) | What is stored, what is sent to your API, backups |
+| [Troubleshooting](docs/troubleshooting.md) | Common errors and fixes |
+| [Architecture](docs/architecture.md) | How Tutorly works inside |
+| [Development](docs/development.md) | Dev setup, known gaps, contributing |
+
 ## Requirements
 
 - Python 3.13 or newer
@@ -19,7 +37,7 @@ Add your notes, textbooks or slides, start a chat session, and ask questions. Tu
 - An OpenAI-compatible API that provides:
   - a **chat model with tool/function calling** support
   - an **embeddings model**
-- Internet access on first use (see [First run](#first-run))
+- Internet access on first use (see [First run](#first-run) and [Getting started](docs/getting-started.md))
 
 ## Installation
 
@@ -38,7 +56,7 @@ uv run tutorly --help
 
 ## Configuration
 
-Tutorly is configured with environment variables.
+Tutorly is configured with environment variables. More detail, including a `.env` workflow, is in [Configuration](docs/configuration.md); provider setup is in [Model providers](docs/model-providers.md).
 
 | Variable | Required | Description |
 | --- | --- | --- |
@@ -88,6 +106,8 @@ Assistant: Sure! Before we dive in, have you seen the derivative of a composite 
 
 ## Commands
 
+The full reference is in [CLI reference](docs/cli-reference.md).
+
 ### Command line
 
 | Command | What it does |
@@ -113,12 +133,16 @@ Your library is shared across sessions, but the tutor only searches the document
 
 ## How it works
 
+Deeper explanations: [Documents](docs/documents.md) and [Architecture](docs/architecture.md).
+
 1. **Ingest.** `document add` converts the file with Docling and splits it into structure-aware chunks (keeping headings and page numbers).
 2. **Embed.** Each chunk is turned into a vector by your embedding model and stored in DuckDB.
 3. **Retrieve.** While you chat, the model can call a `search_documents` tool. Your question is embedded and compared against the chunks of the attached documents by cosine similarity.
 4. **Teach.** The best passages go back to the model, which explains them following the tutoring prompt in `src/tutorly/constants.py`. Edit that prompt to change the tutor's style.
 
 ## Where data is stored
+
+See [Data and privacy](docs/data-and-privacy.md) for details, backups and what is sent to your API provider.
 
 Tutorly keeps its data in your user data directory (from [platformdirs](https://github.com/tox-dev/platformdirs), app name `tutorly`):
 
@@ -133,6 +157,8 @@ On Linux this is `~/.local/share/tutorly/`, and on macOS `~/Library/Application 
 - Docling may download its parsing models the first time you add a document, which can take a while.
 
 ## Notes and limitations
+
+More in [Troubleshooting](docs/troubleshooting.md) and [Development](docs/development.md#known-gaps-and-ideas).
 
 - If you change `TUTORLY_EMBEDDING_MODEL`, Tutorly detects it and rebuilds all embeddings with the new model on the next run. This calls your embedding API once per chunk batch, so it can take time on a large library.
 - Renaming a document does not update sessions that used the old name. The old name is dropped from those sessions the next time you open them, so re-attach it with `/document add <new-name>`.
