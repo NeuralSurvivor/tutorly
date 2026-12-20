@@ -13,8 +13,8 @@ _data_path = user_data_path(APP)
 
 class CLI:
     def __init__(self):
+        self._dm = None
         self.sm = SessionManager()
-        self.dm = DocumentManager()
 
         parser = ArgumentParser()
         commands = parser.add_subparsers(dest="commands", required=True)
@@ -60,6 +60,15 @@ class CLI:
         args = parser.parse_args()
         args.func(args)
 
+    @property
+    def dm(self) -> DocumentManager:
+        # Built lazily: it needs env vars and an embeddings API call, which
+        # commands like `session create` / `session delete` don't need.
+        if self._dm is None:
+            self._dm = DocumentManager()
+            self.sm.doc_manager = self._dm
+        return self._dm
+
     def create_session(self, args):
         print(self.sm.create(args.name))
 
@@ -67,6 +76,7 @@ class CLI:
         print(self.sm.delete(args.name))
 
     def run_session(self, args):
+        self.sm.doc_manager = self.dm
         if self.sm.set_session(args.name):
             chat = chatbot(self.sm)
             chat.run()

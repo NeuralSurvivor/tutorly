@@ -8,13 +8,14 @@ from docling.document_converter import DocumentConverter
 from openai import OpenAI
 
 from tutorly.db import get_conn
+from tutorly.env import require_api_key, require_env
 
 
 class DocumentManager:
     def __init__(self, batch_size: int = 64):
-        self.embedding_model = os.environ.get("TUTORLY_EMBEDDING_MODEL")
-        if not self.embedding_model:
-            raise ValueError("TUTORLY_EMBEDDING_MODEL is not set")
+        require_api_key()
+        require_env("TUTORLY_EMBEDDING_MODEL")
+        self.embedding_model = os.environ["TUTORLY_EMBEDDING_MODEL"]
         self.batch_size = batch_size
         self.conn = get_conn()
         self.doc_cvtr = DocumentConverter()

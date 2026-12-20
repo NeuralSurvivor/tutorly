@@ -5,6 +5,7 @@ from openai import OpenAI
 
 from tutorly.constants import SYSTEM_PROMPT
 from tutorly.db import get_conn
+from tutorly.env import require_api_key, require_env
 from tutorly.session_manager import SessionManager
 
 TOOLS = [
@@ -38,6 +39,8 @@ TOOLS = [
 
 class chatbot:
     def __init__(self, sm: SessionManager):
+        require_api_key()
+        require_env("TUTORLY_MODEL")
         self.client = OpenAI(
             base_url=os.environ.get("TUTORLY_BASE_URL"),
             api_key=os.environ.get("TUTORLY_API_KEY"),
@@ -92,7 +95,13 @@ class chatbot:
         messages = [{"role": "system", "content": SYSTEM_PROMPT}] + messages
         MODEL_NAME = os.environ.get("TUTORLY_MODEL")
         while True:
-            prompt = input("You: ")
+            try:
+                prompt = input("You: ")
+            except (EOFError, KeyboardInterrupt):
+                print("\nBye Bye!!!")
+                break
+            if not prompt.strip():
+                continue
             if prompt.strip() == "/q":
                 print("Bye Bye!!!")
                 break
@@ -107,9 +116,12 @@ class chatbot:
                 )
                 msg = reply.choices[0].message
                 messages.append(msg)
-                self.sm.add_message(msg)
                 if not msg.tool_calls:
+                    self.sm.add_message(msg)
                     break
+                # save the tool-calling message together with all its results,
+                # so history never contains a tool call without an answer
+                batch = [msg]
                 for call in msg.tool_calls:
                     tool_msg = {
                         "role": "tool",
@@ -117,5 +129,6 @@ class chatbot:
                         "content": self._run_tool(call),
                     }
                     messages.append(tool_msg)
-                    self.sm.add_message(tool_msg)
+                    batch.append(tool_msg)
+                self.sm.add_messages(batch)
             print(f"Assistant: {msg.content}")

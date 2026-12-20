@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 
 import duckdb
@@ -12,7 +13,7 @@ _data_path = user_data_path(APP)
 
 
 class SessionManager:
-    def __init__(self, doc_manager:DocumentManager):
+    def __init__(self, doc_manager: DocumentManager | None = None):
         self.conn = get_conn()
         self.doc_manager = doc_manager
         self.session_name = None
@@ -26,8 +27,11 @@ class SessionManager:
         return data
 
     def _set_session_json(self):
-        with open(self.json_file_path, "w") as f:
+        # write to a temp file then swap, so an interrupt can't corrupt the session
+        tmp = self.json_file_path.with_suffix(".json.tmp")
+        with open(tmp, "w") as f:
             json.dump(self.data, f)
+        os.replace(tmp, self.json_file_path)
 
     def create(self, session_name: str):
         session_dir = _data_path / "sessions" / session_name
@@ -73,13 +77,29 @@ class SessionManager:
         ).fetchall()
         return [r[0] for r in rows]
 
+    _MSG_KEYS = ("role", "content", "tool_calls", "tool_call_id", "name")
+
+    @classmethod
+    def _clean(cls, msg) -> dict:
+        """Keep only fields every chat-completions API accepts (drops null /
+        provider-specific extras such as audio, refusal, annotations)."""
+        if not isinstance(msg, dict):
+            msg = msg.model_dump(exclude_none=True)
+        out = {k: v for k, v in msg.items() if k in cls._MSG_KEYS and v is not None}
+        if out.get("role") == "assistant" and "content" not in out:
+            out["content"] = ""
+        return out
+
     def get_history(self):
-        return self.data["messages"]
+        # also cleans sessions saved by the old version
+        return [self._clean(m) for m in self.data["messages"]]
 
     def add_message(self, msg):
-        if not isinstance(msg, dict):
-            msg = msg.model_dump()
-        self.data["messages"].append(msg)
+        self.add_messages([msg])
+
+    def add_messages(self, msgs):
+        """Persist several messages in a single write."""
+        self.data["messages"].extend(self._clean(m) for m in msgs)
         self._set_session_json()
 
     def _prune_missing_documents(self):

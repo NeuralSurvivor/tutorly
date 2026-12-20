@@ -15,6 +15,7 @@ def get_conn():
 
 
 def db_init():
+    conn = None
     try:
         conn = get_conn()
         conn.execute("CREATE SEQUENCE IF NOT EXISTS session_id_seq START 1")
@@ -43,7 +44,6 @@ def db_init():
                 dim   INTEGER
             )
         """)
-        conn.close()
         return True, None
     except Exception as e:
         return False, e
