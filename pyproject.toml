@@ -7,7 +7,12 @@ authors = [
     { name = "NeuralSurvivor", email = "arvindji0201@gmail.com" }
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "docling>=2.158.0",
+    "duckdb>=2.0.1",
+    "openai>=3.57.0",
+    "platformdirs>=4.14.8",
+]
 
 [project.scripts]
 tutorly = "tutorly:main"
